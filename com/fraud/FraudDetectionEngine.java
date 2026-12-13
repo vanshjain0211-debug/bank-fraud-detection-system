@@ -5,7 +5,10 @@ import com.model.FraudAlert;
 import com.model.Transaction;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * Composite Fraud Detection Engine running all configured rules.
@@ -27,27 +30,42 @@ public class FraudDetectionEngine {
     }
 
     public void addRule(FraudRule rule) {
-        rules.add(rule);
+        if (rule != null) {
+            rules.add(rule);
+        }
     }
 
     public List<FraudRule> getRules() {
         return new ArrayList<>(rules);
     }
 
-    public int getNextAlertId() {
+    public synchronized int getNextAlertId() {
         return nextAlertId;
     }
 
-    public void setNextAlertId(int id) {
-        this.nextAlertId = id;
+    public synchronized void setNextAlertId(int id) {
+        if (id > 0) {
+            this.nextAlertId = id;
+        }
     }
 
-    public FraudAlert analyze(Transaction transaction, Account account, List<Transaction> history) {
-        FraudRuleResult worstResult = null;
+    public synchronized FraudAlert analyze(Transaction transaction, Account account, List<Transaction> history) {
+        if (transaction == null || account == null) {
+            return null;
+        }
 
+        // Normalize to prior-only chronological history so rules never double-count the current transaction.
+        List<Transaction> priorHistory = history == null
+                ? Collections.emptyList()
+                : history.stream()
+                        .filter(t -> t != null && t.getId() != transaction.getId())
+                        .sorted(Comparator.comparing(Transaction::getTimestamp).thenComparingInt(Transaction::getId))
+                        .collect(Collectors.toList());
+
+        FraudRuleResult worstResult = null;
         for (FraudRule rule : rules) {
-            FraudRuleResult result = rule.evaluate(transaction, account, history);
-            if (result.isSuspicious()) {
+            FraudRuleResult result = rule.evaluate(transaction, account, priorHistory);
+            if (result != null && result.isSuspicious()) {
                 if (worstResult == null || result.getRiskLevel().ordinal() > worstResult.getRiskLevel().ordinal()) {
                     worstResult = result;
                 }

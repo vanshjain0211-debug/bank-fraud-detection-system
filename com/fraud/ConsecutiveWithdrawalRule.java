@@ -19,24 +19,17 @@ public class ConsecutiveWithdrawalRule implements FraudRule {
 
     @Override
     public FraudRuleResult evaluate(Transaction transaction, Account account, List<Transaction> history) {
-        if (transaction.getType() != TransactionType.WITHDRAWAL) {
-            return FraudRuleResult.clean();
-        }
-
-        if (history == null || history.size() < CONSECUTIVE_LIMIT - 1) {
+        if (transaction.getType() != TransactionType.WITHDRAWAL || history == null || history.size() < CONSECUTIVE_LIMIT - 1) {
             return FraudRuleResult.clean();
         }
 
         int count = 1;
-        for (int i = history.size() - 1; i >= 0; i--) {
-            if (history.get(i).getType() == TransactionType.WITHDRAWAL) {
-                count++;
-            } else {
-                break;
-            }
+        for (int i = history.size() - 1; i >= 0 && history.get(i).getType() == TransactionType.WITHDRAWAL; i--) {
+            count++;
         }
 
-        if (count >= CONSECUTIVE_LIMIT && transaction.getAmount() > account.getBalance() * 0.5) {
+        double remaining = transaction.getBalanceAfter();
+        if (count >= CONSECUTIVE_LIMIT && (remaining <= 0 || transaction.getAmount() > remaining * 0.5)) {
             return FraudRuleResult.flagged(RiskLevel.HIGH,
                     String.format("Repeated heavy drain: %d consecutive withdrawals reducing balance", count));
         }

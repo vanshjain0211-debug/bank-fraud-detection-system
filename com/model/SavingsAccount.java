@@ -1,9 +1,7 @@
 package com.model;
 
-import com.exception.AccountFrozenException;
 import com.exception.BankException;
 import com.exception.InsufficientFundsException;
-import com.exception.InvalidTransactionException;
 
 import java.time.LocalDateTime;
 
@@ -12,15 +10,14 @@ import java.time.LocalDateTime;
  */
 public class SavingsAccount extends Account {
     public static final double DEFAULT_MIN_BALANCE = 500.00;
-    public static final double DEFAULT_INTEREST_RATE = 0.035; // 3.5%
+    public static final double DEFAULT_INTEREST_RATE = 0.035;
 
     private final double minimumBalance;
     private final double interestRate;
 
     public SavingsAccount(String accountNumber, String ownerUsername, double initialBalance) {
-        super(accountNumber, ownerUsername, initialBalance);
-        this.minimumBalance = DEFAULT_MIN_BALANCE;
-        this.interestRate = DEFAULT_INTEREST_RATE;
+        this(accountNumber, ownerUsername, initialBalance, AccountStatus.ACTIVE,
+                LocalDateTime.now(), DEFAULT_MIN_BALANCE, DEFAULT_INTEREST_RATE);
     }
 
     public SavingsAccount(String accountNumber, String ownerUsername, double balance,
@@ -30,32 +27,29 @@ public class SavingsAccount extends Account {
         this.interestRate = interestRate;
     }
 
-    public double getMinimumBalance() {
-        return minimumBalance;
-    }
+    public double getMinimumBalance() { return minimumBalance; }
+    public double getInterestRate() { return interestRate; }
 
-    public double getInterestRate() {
-        return interestRate;
+    public double applyAnnualInterest() throws BankException {
+        ensureOperational("Interest credits");
+        if (balance <= 0 || interestRate <= 0) return 0.0;
+        double interest = roundCents(balance * interestRate);
+        if (interest > 0) balance = roundCents(balance + interest);
+        return interest;
     }
 
     @Override
     public void withdraw(double amount) throws BankException {
-        if (getStatus() == AccountStatus.FROZEN) {
-            throw new AccountFrozenException("Account " + getAccountNumber() + " is FROZEN. Withdrawals are blocked.");
-        }
-        if (amount <= 0) {
-            throw new InvalidTransactionException("Withdrawal amount must be greater than 0.");
-        }
-        if (balance - amount < minimumBalance) {
+        ensureOperational("Withdrawals");
+        ensureFinitePositive(amount, "Withdrawal");
+        if (roundCents(balance - amount) < minimumBalance) {
             throw new InsufficientFundsException(String.format(
                     "Withdrawal denied. Savings account requires a minimum balance of $%.2f. Current balance: $%.2f",
                     minimumBalance, balance));
         }
-        balance -= amount;
+        balance = roundCents(balance - amount);
     }
 
     @Override
-    public String getAccountType() {
-        return "SAVINGS";
-    }
+    public String getAccountType() { return "SAVINGS"; }
 }

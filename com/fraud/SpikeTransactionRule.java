@@ -30,12 +30,11 @@ public class SpikeTransactionRule implements FraudRule {
     @Override
     public FraudRuleResult evaluate(Transaction transaction, Account account, List<Transaction> history) {
         if (history != null && history.size() >= MIN_REQUIRED_HISTORY) {
-            double sum = 0.0;
-            for (Transaction t : history) {
-                sum += t.getAmount();
-            }
-            double average = sum / history.size();
-            if (transaction.getAmount() > average * multiplier) {
+            double average = history.stream()
+                    .mapToDouble(Transaction::getAmount)
+                    .average()
+                    .orElse(0.0);
+            if (average > 0 && transaction.getAmount() > average * multiplier) {
                 return FraudRuleResult.flagged(RiskLevel.MEDIUM,
                         String.format("Amount ($%.2f) is over %.0fx the historical account average ($%.2f)",
                                 transaction.getAmount(), multiplier, average));

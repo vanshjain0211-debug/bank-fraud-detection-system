@@ -21,7 +21,14 @@ public abstract class User {
     }
 
     public boolean checkPassword(String input) {
-        return password.equals(input);
+        return input != null && password.equals(input);
+    }
+
+    /**
+     * Exposes stored credential for repository serialization without reflection.
+     */
+    public String getStoredPassword() {
+        return password;
     }
 
     /** Each subclass describes its own role (polymorphism). */

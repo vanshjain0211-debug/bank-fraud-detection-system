@@ -2,8 +2,8 @@ package com.fraud;
 
 import com.model.Account;
 import com.model.Transaction;
+import com.util.DateTimeUtil;
 
-import java.time.Duration;
 import java.util.List;
 
 /**
@@ -27,11 +27,8 @@ public class RapidTransactionRule implements FraudRule {
         int recentCount = 0;
         for (int i = history.size() - 1; i >= 0; i--) {
             Transaction past = history.get(i);
-            long secondsBetween = Math.abs(Duration.between(past.getTimestamp(), transaction.getTimestamp()).getSeconds());
-            if (secondsBetween <= TIME_WINDOW_SECONDS) {
+            if (DateTimeUtil.isWithinSeconds(past.getTimestamp(), transaction.getTimestamp(), TIME_WINDOW_SECONDS)) {
                 recentCount++;
-            } else {
-                break;
             }
         }
 
