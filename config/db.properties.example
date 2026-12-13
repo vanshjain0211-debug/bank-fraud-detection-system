@@ -1,0 +1,5 @@
+# Copy this file to config/db.properties (optional) or use BANK_DB_* env vars / -Dbank.db.* flags
+db.driver=com.mysql.cj.jdbc.Driver
+db.url=jdbc:mysql://localhost:3306/bank_db
+db.user=root
+db.password=password
