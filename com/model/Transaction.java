@@ -16,13 +16,7 @@ public class Transaction {
 
     public Transaction(int id, String accountNumber, TransactionType type, double amount,
                        double balanceAfter, String relatedAccount) {
-        this.id = id;
-        this.accountNumber = accountNumber;
-        this.type = type;
-        this.amount = amount;
-        this.balanceAfter = balanceAfter;
-        this.relatedAccount = relatedAccount;
-        this.timestamp = LocalDateTime.now();
+        this(id, accountNumber, type, amount, balanceAfter, relatedAccount, LocalDateTime.now());
     }
 
     public Transaction(int id, String accountNumber, TransactionType type, double amount,
@@ -36,33 +30,13 @@ public class Transaction {
         this.timestamp = timestamp;
     }
 
-    public int getId() {
-        return id;
-    }
-
-    public String getAccountNumber() {
-        return accountNumber;
-    }
-
-    public TransactionType getType() {
-        return type;
-    }
-
-    public double getAmount() {
-        return amount;
-    }
-
-    public double getBalanceAfter() {
-        return balanceAfter;
-    }
-
-    public String getRelatedAccount() {
-        return relatedAccount;
-    }
-
-    public LocalDateTime getTimestamp() {
-        return timestamp;
-    }
+    public int getId() { return id; }
+    public String getAccountNumber() { return accountNumber; }
+    public TransactionType getType() { return type; }
+    public double getAmount() { return amount; }
+    public double getBalanceAfter() { return balanceAfter; }
+    public String getRelatedAccount() { return relatedAccount; }
+    public LocalDateTime getTimestamp() { return timestamp; }
 
     @Override
     public String toString() {

@@ -4,33 +4,23 @@ package com.util;
  * Lightweight diagnostic logger controlled by -Dbank.debug=true or BANK_DEBUG=true.
  */
 public final class AppLogger {
-    private static volatile boolean debugEnabled =
+    private static volatile boolean debug =
             Boolean.parseBoolean(System.getProperty("bank.debug", System.getenv().getOrDefault("BANK_DEBUG", "false")));
 
     private AppLogger() {}
 
-    public static void setDebugEnabled(boolean enabled) {
-        debugEnabled = enabled;
+    public static void setDebugEnabled(boolean enabled) { debug = enabled; }
+
+    public static void debug(String msg) {
+        if (debug) System.err.println("[DEBUG] " + msg);
     }
 
-    public static boolean isDebugEnabled() {
-        return debugEnabled;
+    public static void warn(String msg) {
+        System.err.println("[WARN] " + msg);
     }
 
-    public static void debug(String message) {
-        if (debugEnabled) {
-            System.err.println("[DEBUG] " + message);
-        }
-    }
-
-    public static void warn(String message) {
-        System.err.println("[WARN] " + message);
-    }
-
-    public static void warn(String message, Throwable error) {
-        System.err.println("[WARN] " + message + (error != null ? " (" + error.getMessage() + ")" : ""));
-        if (debugEnabled && error != null) {
-            error.printStackTrace(System.err);
-        }
+    public static void warn(String msg, Throwable err) {
+        System.err.println("[WARN] " + msg + (err != null ? " (" + err.getMessage() + ")" : ""));
+        if (debug && err != null) err.printStackTrace(System.err);
     }
 }

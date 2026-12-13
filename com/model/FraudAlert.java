@@ -19,14 +19,7 @@ public class FraudAlert {
 
     public FraudAlert(int alertId, String accountNumber, int transactionId, double amount,
                       String reason, RiskLevel riskLevel) {
-        this.alertId = alertId;
-        this.accountNumber = accountNumber;
-        this.transactionId = transactionId;
-        this.amount = amount;
-        this.reason = reason;
-        this.riskLevel = riskLevel;
-        this.status = AlertStatus.PENDING;
-        this.timestamp = LocalDateTime.now();
+        this(alertId, accountNumber, transactionId, amount, reason, riskLevel, AlertStatus.PENDING, LocalDateTime.now());
     }
 
     public FraudAlert(int alertId, String accountNumber, int transactionId, double amount,
@@ -41,41 +34,15 @@ public class FraudAlert {
         this.timestamp = timestamp;
     }
 
-    public int getAlertId() {
-        return alertId;
-    }
-
-    public String getAccountNumber() {
-        return accountNumber;
-    }
-
-    public int getTransactionId() {
-        return transactionId;
-    }
-
-    public double getAmount() {
-        return amount;
-    }
-
-    public String getReason() {
-        return reason;
-    }
-
-    public RiskLevel getRiskLevel() {
-        return riskLevel;
-    }
-
-    public AlertStatus getStatus() {
-        return status;
-    }
-
-    public void setStatus(AlertStatus status) {
-        this.status = status;
-    }
-
-    public LocalDateTime getTimestamp() {
-        return timestamp;
-    }
+    public int getAlertId() { return alertId; }
+    public String getAccountNumber() { return accountNumber; }
+    public int getTransactionId() { return transactionId; }
+    public double getAmount() { return amount; }
+    public String getReason() { return reason; }
+    public RiskLevel getRiskLevel() { return riskLevel; }
+    public AlertStatus getStatus() { return status; }
+    public void setStatus(AlertStatus status) { this.status = status; }
+    public LocalDateTime getTimestamp() { return timestamp; }
 
     @Override
     public String toString() {

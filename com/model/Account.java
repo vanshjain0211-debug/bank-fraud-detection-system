@@ -7,7 +7,7 @@ import com.exception.InvalidTransactionException;
 import java.time.LocalDateTime;
 
 /**
- * Abstract base class for all bank accounts, demonstrating abstraction and encapsulation.
+ * Abstract base class for all bank accounts.
  */
 public abstract class Account {
     private final String accountNumber;
@@ -17,48 +17,28 @@ public abstract class Account {
     private final LocalDateTime createdAt;
 
     public Account(String accountNumber, String ownerUsername, double initialBalance) {
-        this.accountNumber = accountNumber;
-        this.ownerUsername = ownerUsername;
-        this.balance = initialBalance;
-        this.status = AccountStatus.ACTIVE;
-        this.createdAt = LocalDateTime.now();
+        this(accountNumber, ownerUsername, initialBalance, AccountStatus.ACTIVE, LocalDateTime.now());
     }
 
     public Account(String accountNumber, String ownerUsername, double balance, AccountStatus status, LocalDateTime createdAt) {
         this.accountNumber = accountNumber;
         this.ownerUsername = ownerUsername;
-        this.balance = balance;
+        this.balance = roundCents(balance);
         this.status = status;
         this.createdAt = createdAt;
     }
 
-    public String getAccountNumber() {
-        return accountNumber;
+    protected static double roundCents(double value) {
+        return Math.round(value * 100.0) / 100.0;
     }
 
-    public String getOwnerUsername() {
-        return ownerUsername;
-    }
-
-    public double getBalance() {
-        return balance;
-    }
-
-    public AccountStatus getStatus() {
-        return status;
-    }
-
-    public void setStatus(AccountStatus status) {
-        this.status = status;
-    }
-
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
-
-    public boolean isActive() {
-        return status == AccountStatus.ACTIVE;
-    }
+    public String getAccountNumber() { return accountNumber; }
+    public String getOwnerUsername() { return ownerUsername; }
+    public double getBalance() { return balance; }
+    public AccountStatus getStatus() { return status; }
+    public void setStatus(AccountStatus status) { this.status = status; }
+    public LocalDateTime getCreatedAt() { return createdAt; }
+    public boolean isActive() { return status == AccountStatus.ACTIVE; }
 
     protected void ensureOperational(String operation) throws BankException {
         if (status == AccountStatus.FROZEN) {
@@ -78,14 +58,10 @@ public abstract class Account {
     public void deposit(double amount) throws BankException {
         ensureOperational("Deposits");
         ensureFinitePositive(amount, "Deposit");
-        balance += amount;
+        balance = roundCents(balance + amount);
     }
 
-    /**
-     * Polymorphic withdraw implementation defined by specific account types.
-     */
     public abstract void withdraw(double amount) throws BankException;
-
     public abstract String getAccountType();
 
     @Override

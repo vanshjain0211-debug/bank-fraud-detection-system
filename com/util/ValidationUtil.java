@@ -4,35 +4,23 @@ import com.exception.BankException;
 import com.exception.InvalidTransactionException;
 
 /**
- * Shared input validation utilities for credentials, identifiers, and monetary amounts.
+ * Shared input validation utilities for credentials, names, and amounts.
  */
-public class ValidationUtil {
+public final class ValidationUtil {
+    private ValidationUtil() {}
 
     public static void validateCredentials(String username, String password) throws BankException {
-        if (username == null || username.trim().isEmpty()) {
-            throw new BankException("Username cannot be empty.");
+        if (username == null || username.trim().length() < 3 || username.trim().matches(".*[\\s,\\r\\n].*")) {
+            throw new BankException("Username must be at least 3 characters with no spaces or commas.");
         }
-        String trimmedUser = username.trim();
-        if (trimmedUser.length() < 3) {
-            throw new BankException("Username must be at least 3 characters long.");
-        }
-        if (trimmedUser.contains(",") || trimmedUser.contains("\n") || trimmedUser.contains("\r") || trimmedUser.contains(" ")) {
-            throw new BankException("Username cannot contain spaces, commas, or line breaks.");
-        }
-        if (password == null || password.trim().length() < 4) {
-            throw new BankException("Password must be at least 4 non-whitespace characters long.");
-        }
-        if (password.contains(",") || password.contains("\n") || password.contains("\r")) {
-            throw new BankException("Password cannot contain commas or line breaks.");
+        if (password == null || password.trim().length() < 4 || password.matches(".*[,\\r\\n].*")) {
+            throw new BankException("Password must be at least 4 non-whitespace characters with no commas.");
         }
     }
 
     public static void validateName(String name) throws BankException {
-        if (name == null || name.trim().isEmpty()) {
-            throw new BankException("Full name cannot be blank.");
-        }
-        if (name.contains("\n") || name.contains("\r")) {
-            throw new BankException("Full name cannot contain line breaks.");
+        if (name == null || name.trim().isEmpty() || name.matches(".*[,\\r\\n].*")) {
+            throw new BankException("Full name cannot be blank or contain commas.");
         }
     }
 

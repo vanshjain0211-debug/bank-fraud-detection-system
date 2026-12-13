@@ -50,6 +50,10 @@ public class DomainAndValidationTest {
             double interest = sa.applyAnnualInterest();
             TestAssertions.assertEquals(17.50, interest, 0.001, "3.5% of $500 is $17.50");
             TestAssertions.assertEquals(517.50, sa.getBalance(), 0.001, "Interest should be added to balance");
+
+            SavingsAccount floatCheck = new SavingsAccount("ACC1009", "alice", 500.10);
+            floatCheck.withdraw(0.10);
+            TestAssertions.assertEquals(500.00, floatCheck.getBalance(), 0.0001, "Cent rounding prevents binary float drift");
         });
 
         TestAssertions.runTest("CheckingAccount permits up to $1000 overdraft and rejects beyond", () -> {

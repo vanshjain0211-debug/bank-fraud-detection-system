@@ -2,7 +2,7 @@
 
 A console-based Java banking and real-time fraud monitoring application implementing polymorphic account management, a Strategy-pattern fraud rule engine, dual persistence (CSV File I/O and JDBC), custom exception handling, and an automated verification suite.
 
-- **Application Codebase**: 54 Java files across 7 packages (`com`, `com.model`, `com.fraud`, `com.repository`, `com.service`, `com.exception`, `com.util`)
+- **Application Codebase**: 52 Java files across 7 packages (`com`, `com.model`, `com.fraud`, `com.repository`, `com.service`, `com.exception`, `com.util`)
 - **Automated Test Suite**: 5 Java test files in `test/` (16 automated tests)
 - **Database Schema**: `sql/schema.sql`
 
@@ -142,7 +142,7 @@ sequenceDiagram
 | `com` | 1 | `Main.java`: Interactive Customer and Admin CLI portals, CLI flag parsing (`--jdbc`, `--data=`, `--debug`, `--test`), and validated input prompts. |
 | `com.model` | 11 | Domain models and enums: `User` (abstract), `Customer`, `Admin`, `Account` (abstract), `SavingsAccount` ($500 min balance, 3.5% interest), `CheckingAccount` ($1,000 overdraft), `Transaction`, `FraudAlert`, `AccountStatus` (`ACTIVE`, `FROZEN`, `CLOSED`), `AlertStatus` (`PENDING`, `RESOLVED`, `DISMISSED`), `TransactionType` (`DEPOSIT`, `WITHDRAWAL`, `TRANSFER_OUT`, `TRANSFER_IN`, `INTEREST`). |
 | `com.fraud` | 9 | Strategy pattern fraud engine: `FraudRule`, `FraudRuleResult`, `RiskLevel` (`LOW`, `MEDIUM`, `HIGH`, `CRITICAL`), `FraudDetectionEngine`, and 5 concrete rules (`LargeTransactionRule`, `SpikeTransactionRule`, `RapidTransactionRule`, `HighFrequencyRule`, `ConsecutiveWithdrawalRule`). |
-| `com.service` | 8 | Business logic & facade: `Bank` facade, `AuthenticationService`, `BankingService` / `BankingServiceImpl` (accounts, transfers with rollback protection, interest crediting, account closure, stream-filtered history), `FraudMonitoringService` / `FraudMonitoringServiceImpl` (alert triage, freeze/unfreeze, `EnumMap` risk analytics), `FraudChecker` / `FraudDetector`. |
+| `com.service` | 6 | Business logic & facade: `Bank` facade, `AuthenticationService`, `BankingService` / `BankingServiceImpl` (accounts, transfers with rollback protection, interest crediting, account closure, stream-filtered history), `FraudMonitoringService` / `FraudMonitoringServiceImpl` (alert triage, freeze/unfreeze, `EnumMap` risk analytics). |
 | `com.repository` | 15 | Persistence abstraction (`PersistenceMode`): 4 repository interfaces, `CsvStorageUtil`, 4 UTF-8 `File*Repository` CSV implementations, `DatabaseConnection`, and 4 `Jdbc*Repository` SQL implementations. |
 | `com.exception` | 6 | Checked exception hierarchy: `BankException`, `InsufficientFundsException`, `AccountFrozenException`, `AuthenticationException`, `InvalidTransactionException`, `ResourceNotFoundException`. |
 | `com.util` | 4 | Cross-cutting utilities: `ValidationUtil` (NaN/Infinity, credential, and blank-input guards), `DateTimeUtil`, `IdGenerator`, and `AppLogger`. |

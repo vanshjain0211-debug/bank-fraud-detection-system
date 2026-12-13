@@ -10,12 +10,11 @@ import java.time.LocalDateTime;
  */
 public class CheckingAccount extends Account {
     public static final double DEFAULT_OVERDRAFT_LIMIT = 1000.00;
-
     private final double overdraftLimit;
 
     public CheckingAccount(String accountNumber, String ownerUsername, double initialBalance) {
-        super(accountNumber, ownerUsername, initialBalance);
-        this.overdraftLimit = DEFAULT_OVERDRAFT_LIMIT;
+        this(accountNumber, ownerUsername, initialBalance, AccountStatus.ACTIVE,
+                LocalDateTime.now(), DEFAULT_OVERDRAFT_LIMIT);
     }
 
     public CheckingAccount(String accountNumber, String ownerUsername, double balance,
@@ -24,24 +23,20 @@ public class CheckingAccount extends Account {
         this.overdraftLimit = overdraftLimit;
     }
 
-    public double getOverdraftLimit() {
-        return overdraftLimit;
-    }
+    public double getOverdraftLimit() { return overdraftLimit; }
 
     @Override
     public void withdraw(double amount) throws BankException {
         ensureOperational("Withdrawals");
         ensureFinitePositive(amount, "Withdrawal");
-        if (balance - amount < -overdraftLimit) {
+        if (roundCents(balance - amount) < -overdraftLimit) {
             throw new InsufficientFundsException(String.format(
                     "Withdrawal denied. Exceeds overdraft limit ($%.2f). Current balance: $%.2f",
                     overdraftLimit, balance));
         }
-        balance -= amount;
+        balance = roundCents(balance - amount);
     }
 
     @Override
-    public String getAccountType() {
-        return "CHECKING";
-    }
+    public String getAccountType() { return "CHECKING"; }
 }
