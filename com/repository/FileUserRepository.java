@@ -8,6 +8,7 @@ import com.util.AppLogger;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 public class FileUserRepository implements UserRepository {
     private final String filePath;
@@ -17,10 +18,15 @@ public class FileUserRepository implements UserRepository {
         this.filePath = filePath;
         CsvStorageUtil.loadCsv(filePath, 4, parts -> {
             if ("Admin".equalsIgnoreCase(parts[0])) {
-                cache.add(new Admin(parts[3], parts[1], parts[2]));
+                cache.add(new Admin(CsvStorageUtil.unescape(parts[3]), parts[1], parts[2]));
             } else if ("Customer".equalsIgnoreCase(parts[0])) {
-                String custId = parts.length > 4 ? parts[4] : "CUS001";
-                cache.add(new Customer(custId, parts[3], parts[1], parts[2]));
+                String custId = parts.length > 4 && !parts[4].isBlank() ? parts[4] : "CUS001";
+                double income = parts.length > 5 && !parts[5].isBlank() ? Double.parseDouble(parts[5]) : 0.0;
+                double turnover = parts.length > 6 && !parts[6].isBlank() ? Double.parseDouble(parts[6]) : 0.0;
+                if (!Double.isFinite(income) || income < 0 || !Double.isFinite(turnover) || turnover < 0) {
+                    throw new IllegalArgumentException("Invalid customer financial profile values");
+                }
+                cache.add(new Customer(custId, CsvStorageUtil.unescape(parts[3]), parts[1], parts[2], income, turnover));
             }
         });
         if (findByUsername("admin") == null) {
@@ -35,9 +41,16 @@ public class FileUserRepository implements UserRepository {
     private void persist() throws BankException {
         List<String> lines = new ArrayList<>();
         for (User u : cache) {
-            String custId = (u instanceof Customer c) ? c.getCustomerId() : "";
-            lines.add(String.format("%s,%s,%s,%s,%s",
-                    u.getRole(), u.getUsername(), u.getStoredPassword(), CsvStorageUtil.escape(u.getName()), custId));
+            if (u instanceof Customer c) {
+                lines.add(String.format(Locale.US, "%s,%s,%s,%s,%s,%.2f,%.2f",
+                        u.getRole(), u.getUsername(), u.getStoredPassword(),
+                        CsvStorageUtil.escape(u.getName()), c.getCustomerId(),
+                        c.getDeclaredMonthlyIncome(), c.getExpectedMonthlyTurnover()));
+            } else {
+                lines.add(String.format("%s,%s,%s,%s,",
+                        u.getRole(), u.getUsername(), u.getStoredPassword(),
+                        CsvStorageUtil.escape(u.getName())));
+            }
         }
         CsvStorageUtil.writeCsv(filePath, lines);
     }

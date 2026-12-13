@@ -77,10 +77,36 @@ final class CsvStorageUtil {
     }
 
     static String escape(String value) {
-        return value == null ? "" : value.replace(",", ";");
+        if (value == null) return "";
+        return value
+                .replace("%", "%25")
+                .replace(",", "%2C")
+                .replace("\r", "%0D")
+                .replace("\n", "%0A");
     }
 
     static String unescape(String value) {
-        return value == null ? "" : value.replace(";", ",");
+        if (value == null || value.isEmpty() || value.indexOf('%') < 0) {
+            return value == null ? "" : value;
+        }
+        StringBuilder sb = new StringBuilder(value.length());
+        for (int i = 0; i < value.length(); i++) {
+            if (value.startsWith("%2C", i)) {
+                sb.append(',');
+                i += 2;
+            } else if (value.startsWith("%0A", i)) {
+                sb.append('\n');
+                i += 2;
+            } else if (value.startsWith("%0D", i)) {
+                sb.append('\r');
+                i += 2;
+            } else if (value.startsWith("%25", i)) {
+                sb.append('%');
+                i += 2;
+            } else {
+                sb.append(value.charAt(i));
+            }
+        }
+        return sb.toString();
     }
 }
