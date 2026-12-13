@@ -10,8 +10,15 @@ public class TestSuite {
 
         int passed = TestAssertions.getPassed();
         int failed = TestAssertions.getFailed();
+        int skipped = TestAssertions.getSkipped();
         System.out.println("\n-------------------------------------------------");
-        System.out.printf("Test Summary: %d passed, %d failed, %d total%n", passed, failed, passed + failed);
+        if (skipped > 0) {
+            System.out.printf("Test Summary: %d passed, %d failed, %d skipped, %d total%n",
+                    passed, failed, skipped, passed + failed + skipped);
+        } else {
+            System.out.printf("Test Summary: %d passed, %d failed, %d total%n",
+                    passed, failed, passed + failed);
+        }
         System.out.println("-------------------------------------------------");
         if (failed > 0) {
             System.exit(1);

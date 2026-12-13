@@ -6,7 +6,9 @@ CREATE TABLE IF NOT EXISTS users (
     password VARCHAR(255) NOT NULL,
     name VARCHAR(120) NOT NULL,
     role VARCHAR(32) NOT NULL,
-    customer_id VARCHAR(32) NOT NULL DEFAULT ''
+    customer_id VARCHAR(32) NOT NULL DEFAULT '',
+    declared_monthly_income DOUBLE NOT NULL DEFAULT 0.0,
+    expected_monthly_turnover DOUBLE NOT NULL DEFAULT 0.0
 );
 
 CREATE TABLE IF NOT EXISTS accounts (
@@ -38,7 +40,7 @@ CREATE TABLE IF NOT EXISTS fraud_alerts (
     account_number VARCHAR(32) NOT NULL,
     transaction_id INT NOT NULL,
     amount DOUBLE NOT NULL,
-    reason VARCHAR(512) NOT NULL,
+    reason TEXT NOT NULL,
     risk_level VARCHAR(24) NOT NULL,
     status VARCHAR(24) NOT NULL,
     timestamp VARCHAR(64) NOT NULL,

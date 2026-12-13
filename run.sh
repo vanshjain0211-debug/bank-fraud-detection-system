@@ -15,13 +15,18 @@ if [ "$1" = "--test" ]; then
     exec "$DIR/test.sh" "$@"
 fi
 
+SEP=":"
+case "$(uname -s)" in
+    MINGW*|MSYS*|CYGWIN*) SEP=";" ;;
+esac
+
 mkdir -p out
 CLASSPATH="out"
 if [ -d "lib" ] && compgen -G "lib/*.jar" > /dev/null; then
     for jar in lib/*.jar; do
-        CLASSPATH="$CLASSPATH:$jar"
+        CLASSPATH="$CLASSPATH$SEP$jar"
     done
 fi
 
-javac -d out $(find com -name "*.java")
+javac -encoding UTF-8 -d out $(find com -name "*.java")
 java -cp "$CLASSPATH" com.Main "$@"

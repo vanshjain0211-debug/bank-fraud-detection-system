@@ -13,10 +13,11 @@ import java.util.Map;
 import java.util.Scanner;
 
 public class Main {
-    private static final Scanner scanner = new Scanner(System.in);
+    private static Scanner scanner = new Scanner(System.in);
     private static Bank bank;
 
     public static void main(String[] args) {
+        scanner = new Scanner(System.in);
         PersistenceMode mode = hasFlag(args, "--jdbc") || "jdbc".equalsIgnoreCase(System.getenv("BANK_STORAGE"))
                 ? PersistenceMode.JDBC : PersistenceMode.FILE;
         String dataDir = resolveDataDir(args);
@@ -65,7 +66,12 @@ public class Main {
     private static void register() {
         try {
             System.out.println("\n--- Customer Registration ---");
-            Customer c = bank.registerCustomer(read("Full Name: "), read("Username (min 3 chars, no spaces): "), read("Password (min 4 characters): "));
+            String name = read("Full Name: ");
+            String username = read("Username (min 3 chars, no spaces): ");
+            String password = read("Password (min 4 characters): ");
+            double income = readOptionalAmount("Declared Monthly Income (optional, blank or 0 to skip): $", 0.0);
+            double turnover = readOptionalAmount("Expected Monthly Turnover (optional, blank or 0 to skip): $", 0.0);
+            Customer c = bank.registerCustomer(name, username, password, income, turnover);
             System.out.println("✅ Registration successful! Your Customer ID is: " + c.getCustomerId());
         } catch (BankException e) {
             System.out.println("❌ Registration Failed: " + e.getMessage());
@@ -96,7 +102,7 @@ public class Main {
             System.out.println("1. Open Savings Account   2. Open Checking Account   3. View Accounts & Balance");
             System.out.println("4. Deposit Money          5. Withdraw Money          6. Transfer Funds");
             System.out.println("7. Transaction History    8. Filter History by Type  9. Close Account ($0 Balance)");
-            System.out.println("0. Logout");
+            System.out.println("10. Financial Profile     0. Logout");
             try {
                 switch (read("Select option: ")) {
                     case "1" -> System.out.println("✅ Savings Account created: " + bank.openSavingsAccount(customer, readAmount("Initial Deposit ($0 for none): ")).getAccountNumber());
@@ -112,12 +118,30 @@ public class Main {
                     case "7" -> showHistory(customer, null);
                     case "8" -> showHistory(customer, readTransactionType());
                     case "9" -> { String acc = read("Account Number to Close: "); bank.closeAccount(customer, acc); System.out.println("✅ Account " + acc + " CLOSED."); }
+                    case "10" -> manageFinancialProfile(customer);
                     case "0" -> { System.out.println("Logged out successfully."); return; }
                     default -> System.out.println("Invalid option. Try again.");
                 }
             } catch (BankException e) {
                 System.out.println("❌ Operation Error: " + e.getMessage());
             }
+        }
+    }
+
+    private static void manageFinancialProfile(Customer customer) throws BankException {
+        System.out.println("\n--- Financial Profile ---");
+        System.out.printf("Declared Monthly Income  : $%.2f%s%n", customer.getDeclaredMonthlyIncome(),
+                customer.getDeclaredMonthlyIncome() == 0 ? " (not declared)" : "");
+        System.out.printf("Expected Monthly Turnover: $%.2f%s%n", customer.getExpectedMonthlyTurnover(),
+                customer.getExpectedMonthlyTurnover() == 0 ? " (not declared)" : "");
+        String choice = read("Update financial profile? (y/n): ");
+        if ("y".equalsIgnoreCase(choice) || "yes".equalsIgnoreCase(choice)) {
+            double income = readOptionalAmount("Declared Monthly Income ($0 to clear, blank to keep current): $",
+                    customer.getDeclaredMonthlyIncome());
+            double turnover = readOptionalAmount("Expected Monthly Turnover ($0 to clear, blank to keep current): $",
+                    customer.getExpectedMonthlyTurnover());
+            bank.updateCustomerProfile(customer, income, turnover);
+            System.out.println("✅ Financial profile updated.");
         }
     }
 
@@ -148,8 +172,8 @@ public class Main {
             System.out.println("0. Logout");
             try {
                 switch (read("Select option: ")) {
-                    case "1" -> printList(bank.getAlerts(), "\n--- All Fraud Alerts ---", "ℹ️ No fraud alerts logged.");
-                    case "2" -> printList(bank.getPendingAlerts(), "\n--- Pending Fraud Alerts ---", "✅ No pending alerts.");
+                    case "1" -> printList(criticalOnly(bank.getAlerts()), "\n--- All Fraud Alerts (CRITICAL) ---", "ℹ️ No CRITICAL fraud alerts logged.");
+                    case "2" -> printList(criticalOnly(bank.getPendingAlerts()), "\n--- Pending Fraud Alerts (CRITICAL) ---", "✅ No pending CRITICAL alerts.");
                     case "3" -> { int id = readPositiveInt("Alert ID to Resolve: "); bank.resolveAlert(id); System.out.println("✅ Alert #" + id + " RESOLVED."); }
                     case "4" -> { int id = readPositiveInt("Alert ID to Dismiss: "); bank.dismissAlert(id); System.out.println("✅ Alert #" + id + " DISMISSED."); }
                     case "5" -> { String acc = read("Account Number to Freeze: "); bank.freezeAccount(acc, read("Reason: ")); System.out.println("🔒 Account " + acc + " FROZEN."); }
@@ -164,6 +188,10 @@ public class Main {
                 System.out.println("❌ Admin Action Error: " + e.getMessage());
             }
         }
+    }
+
+    private static List<FraudAlert> criticalOnly(List<FraudAlert> alerts) {
+        return alerts.stream().filter(a -> a.getRiskLevel() == RiskLevel.CRITICAL).toList();
     }
 
     private static void showRiskSummary() {
@@ -192,6 +220,18 @@ public class Main {
                 if (Double.isFinite(val)) return val;
             } catch (NumberFormatException ignored) {}
             System.out.println("Invalid finite number. Please re-enter.");
+        }
+    }
+
+    private static double readOptionalAmount(String prompt, double defaultValue) {
+        while (true) {
+            String raw = read(prompt);
+            if (raw.isEmpty()) return defaultValue;
+            try {
+                double val = Double.parseDouble(raw);
+                if (Double.isFinite(val) && val >= 0) return val;
+            } catch (NumberFormatException ignored) {}
+            System.out.println("Invalid finite non-negative number. Please re-enter.");
         }
     }
 

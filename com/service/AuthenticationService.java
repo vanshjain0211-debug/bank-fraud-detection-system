@@ -43,16 +43,36 @@ public class AuthenticationService {
     }
 
     public Customer registerCustomer(String name, String username, String password) throws BankException {
+        return registerCustomer(name, username, password, 0.0, 0.0);
+    }
+
+    public Customer registerCustomer(String name, String username, String password,
+                                     double declaredMonthlyIncome, double expectedMonthlyTurnover) throws BankException {
         ValidationUtil.validateName(name);
         ValidationUtil.validateCredentials(username, password);
+        ValidationUtil.validateNonNegativeAmount(declaredMonthlyIncome, "Declared monthly income");
+        ValidationUtil.validateNonNegativeAmount(expectedMonthlyTurnover, "Expected monthly turnover");
 
         String normalizedUsername = username.trim();
         if (userRepository.findByUsername(normalizedUsername) != null) {
             throw new BankException("Username '" + normalizedUsername + "' is already registered.");
         }
 
-        Customer customer = new Customer(IdGenerator.formatCustomerId(nextCustomerId++), name.trim(), normalizedUsername, password);
+        Customer customer = new Customer(IdGenerator.formatCustomerId(nextCustomerId++),
+                name.trim(), normalizedUsername, password, declaredMonthlyIncome, expectedMonthlyTurnover);
         userRepository.save(customer);
         return customer;
+    }
+
+    public void updateCustomerFinancialProfile(Customer customer, double declaredMonthlyIncome,
+                                               double expectedMonthlyTurnover) throws BankException {
+        if (customer == null) {
+            throw new AuthenticationException("Authenticated customer is required.");
+        }
+        ValidationUtil.validateNonNegativeAmount(declaredMonthlyIncome, "Declared monthly income");
+        ValidationUtil.validateNonNegativeAmount(expectedMonthlyTurnover, "Expected monthly turnover");
+        customer.setDeclaredMonthlyIncome(declaredMonthlyIncome);
+        customer.setExpectedMonthlyTurnover(expectedMonthlyTurnover);
+        userRepository.save(customer);
     }
 }

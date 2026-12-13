@@ -1,6 +1,7 @@
 package com.fraud;
 
 import com.model.Account;
+import com.model.Customer;
 import com.model.FraudAlert;
 import com.model.Transaction;
 
@@ -8,6 +9,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -17,16 +19,23 @@ public class FraudDetectionEngine {
     private final List<FraudRule> rules = new ArrayList<>();
     private int nextAlertId = 1;
 
+    private record TriggeredRule(String ruleName, FraudRuleResult result) {}
+
     public FraudDetectionEngine() {
-        registerDefaultRules();
+        this(username -> null);
+    }
+
+    public FraudDetectionEngine(Function<String, Customer> customerLookup) {
+        registerDefaultRules(customerLookup);
     }
 
     public void registerDefaultRules() {
-        rules.add(new LargeTransactionRule());
-        rules.add(new SpikeTransactionRule());
-        rules.add(new RapidTransactionRule());
-        rules.add(new HighFrequencyRule());
-        rules.add(new ConsecutiveWithdrawalRule());
+        registerDefaultRules(username -> null);
+    }
+
+    public void registerDefaultRules(Function<String, Customer> customerLookup) {
+        rules.clear();
+        rules.addAll(FraudRules.all(customerLookup));
     }
 
     public void addRule(FraudRule rule) {
@@ -54,29 +63,31 @@ public class FraudDetectionEngine {
             return null;
         }
 
-        // Normalize to prior-only chronological history so rules never double-count the current transaction.
         List<Transaction> priorHistory = history == null
                 ? Collections.emptyList()
                 : history.stream()
                         .filter(t -> t != null && t.getId() != transaction.getId())
-                        .sorted(Comparator.comparing(Transaction::getTimestamp).thenComparingInt(Transaction::getId))
                         .collect(Collectors.toList());
 
-        FraudRuleResult worstResult = null;
-        for (FraudRule rule : rules) {
-            FraudRuleResult result = rule.evaluate(transaction, account, priorHistory);
-            if (result != null && result.isSuspicious()) {
-                if (worstResult == null || result.getRiskLevel().ordinal() > worstResult.getRiskLevel().ordinal()) {
-                    worstResult = result;
-                }
-            }
+        List<TriggeredRule> triggered = rules.stream()
+                .map(rule -> new TriggeredRule(rule.getRuleName(), rule.evaluate(transaction, account, priorHistory)))
+                .filter(t -> t.result() != null && t.result().isSuspicious())
+                .toList();
+
+        if (triggered.isEmpty()) {
+            return null;
         }
 
-        if (worstResult != null) {
-            return new FraudAlert(nextAlertId++, transaction.getAccountNumber(), transaction.getId(),
-                    transaction.getAmount(), worstResult.getReason(), worstResult.getRiskLevel());
-        }
+        RiskLevel highestRisk = triggered.stream()
+                .max(Comparator.comparingInt(t -> t.result().getRiskLevel().ordinal()))
+                .map(t -> t.result().getRiskLevel())
+                .orElse(RiskLevel.LOW);
 
-        return null;
+        String combinedReason = triggered.stream()
+                .map(t -> "[" + t.ruleName() + "] " + t.result().getReason())
+                .collect(Collectors.joining("; "));
+
+        return new FraudAlert(nextAlertId++, transaction.getAccountNumber(), transaction.getId(),
+                transaction.getAmount(), combinedReason, highestRisk);
     }
 }

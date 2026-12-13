@@ -6,6 +6,7 @@ import java.util.Objects;
 public final class TestAssertions {
     private static int passed = 0;
     private static int failed = 0;
+    private static int skipped = 0;
 
     private TestAssertions() {}
 
@@ -24,6 +25,11 @@ public final class TestAssertions {
             System.out.println("  [FAIL] " + name + " -> " + t.getClass().getSimpleName() + ": " + t.getMessage());
             t.printStackTrace(System.out);
         }
+    }
+
+    public static void skipTest(String name, String reason) {
+        skipped++;
+        System.out.println("  [SKIP] " + name + " -> " + reason);
     }
 
     public static void assertTrue(boolean condition, String message) {
@@ -81,5 +87,9 @@ public final class TestAssertions {
 
     public static int getFailed() {
         return failed;
+    }
+
+    public static int getSkipped() {
+        return skipped;
     }
 }

@@ -52,7 +52,9 @@ public class Bank {
         }
 
         this.authService = new AuthenticationService(userRepo);
-        this.bankingService = new BankingServiceImpl(accountRepo, txnRepo, alertRepo, new FraudDetectionEngine());
+        FraudDetectionEngine engine = new FraudDetectionEngine(
+                username -> userRepo.findByUsername(username) instanceof Customer c ? c : null);
+        this.bankingService = new BankingServiceImpl(accountRepo, txnRepo, alertRepo, engine);
         this.fraudService = new FraudMonitoringServiceImpl(alertRepo, accountRepo);
     }
 
@@ -60,6 +62,12 @@ public class Bank {
 
     public User login(String username, String password) throws BankException { return authService.authenticate(username, password); }
     public Customer registerCustomer(String name, String username, String password) throws BankException { return authService.registerCustomer(name, username, password); }
+    public Customer registerCustomer(String name, String username, String password, double declaredMonthlyIncome, double expectedMonthlyTurnover) throws BankException {
+        return authService.registerCustomer(name, username, password, declaredMonthlyIncome, expectedMonthlyTurnover);
+    }
+    public void updateCustomerProfile(Customer c, double declaredMonthlyIncome, double expectedMonthlyTurnover) throws BankException {
+        authService.updateCustomerFinancialProfile(c, declaredMonthlyIncome, expectedMonthlyTurnover);
+    }
 
     public Account openSavingsAccount(Customer c, double initialDeposit) throws BankException { return bankingService.openSavingsAccount(c, initialDeposit); }
     public Account openCheckingAccount(Customer c, double initialDeposit) throws BankException { return bankingService.openCheckingAccount(c, initialDeposit); }

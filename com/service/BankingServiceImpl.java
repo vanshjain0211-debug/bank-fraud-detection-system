@@ -199,7 +199,8 @@ public class BankingServiceImpl implements BankingService {
                 if (alert.getRiskLevel() == RiskLevel.CRITICAL) {
                     account.setStatus(AccountStatus.FROZEN);
                     accountRepo.save(account);
-                    System.out.println("🚨 CRITICAL SECURITY ALERT: Account " + account.getAccountNumber() + " auto-frozen due to velocity violation.");
+                    System.out.println("🚨 CRITICAL SECURITY ALERT: Account " + account.getAccountNumber()
+                            + " auto-frozen due to critical fraud alert (#" + alert.getAlertId() + ").");
                 }
             }
         }

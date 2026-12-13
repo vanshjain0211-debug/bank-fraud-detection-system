@@ -33,13 +33,16 @@ public class JdbcTransactionRepository implements TransactionRepository {
                 "INSERT INTO transactions (id, account_number, type, amount, balance_after, related_account, timestamp) VALUES (?, ?, ?, ?, ?, ?, ?)",
                 t.getId(), t.getAccountNumber(), t.getType().name(), t.getAmount(),
                 t.getBalanceAfter(), t.getRelatedAccount(), t.getTimestamp().toString());
-        if (t.getId() >= nextId) nextId = t.getId() + 1;
+        if (t.getId() >= nextId)
+            nextId = t.getId() + 1;
     }
 
     @Override
     public List<Transaction> findByAccountNumber(String accountNumber) {
-        if (accountNumber == null) return List.of();
-        return DatabaseConnection.query("SELECT * FROM transactions WHERE LOWER(account_number) = LOWER(?) ORDER BY id", this::mapRow, accountNumber);
+        if (accountNumber == null)
+            return List.of();
+        return DatabaseConnection.query("SELECT * FROM transactions WHERE LOWER(account_number) = LOWER(?) ORDER BY id",
+                this::mapRow, accountNumber);
     }
 
     @Override

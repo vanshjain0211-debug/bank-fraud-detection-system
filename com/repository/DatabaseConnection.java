@@ -12,6 +12,7 @@ import java.nio.file.Paths;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Properties;
 
 /**
@@ -81,9 +82,61 @@ public class DatabaseConnection {
             for (String part : cleanSql.toString().split(";")) {
                 if (!part.trim().isEmpty()) stmt.execute(part.trim());
             }
+            migrateSchema(conn);
             AppLogger.debug("JDBC schema initialized against " + getUrl());
         } catch (IOException | SQLException e) {
             throw new BankException("Failed to initialize JDBC database schema: " + e.getMessage(), e);
+        }
+    }
+
+    private static void migrateSchema(Connection conn) throws SQLException {
+        addColumnIfMissing(conn, "users", "declared_monthly_income", "DOUBLE NOT NULL DEFAULT 0.0");
+        addColumnIfMissing(conn, "users", "expected_monthly_turnover", "DOUBLE NOT NULL DEFAULT 0.0");
+        widenAlertReasonIfNeeded(conn);
+    }
+
+    private static boolean hasColumn(Connection conn, String tableName, String columnName) throws SQLException {
+        String sql = "SELECT COUNT(*) FROM information_schema.COLUMNS "
+                + "WHERE TABLE_SCHEMA = DATABASE() AND LOWER(TABLE_NAME) = ? AND LOWER(COLUMN_NAME) = ?";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, tableName.toLowerCase(Locale.ROOT));
+            ps.setString(2, columnName.toLowerCase(Locale.ROOT));
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() && rs.getInt(1) > 0;
+            }
+        }
+    }
+
+    private static void addColumnIfMissing(Connection conn, String tableName, String columnName, String definition) throws SQLException {
+        if (hasColumn(conn, tableName, columnName)) {
+            return;
+        }
+        try (Statement stmt = conn.createStatement()) {
+            stmt.execute("ALTER TABLE " + tableName + " ADD COLUMN " + columnName + " " + definition);
+        } catch (SQLException e) {
+            if (e.getErrorCode() != 1060) {
+                throw e;
+            }
+        }
+    }
+
+    private static void widenAlertReasonIfNeeded(Connection conn) throws SQLException {
+        String sql = "SELECT DATA_TYPE, CHARACTER_MAXIMUM_LENGTH FROM information_schema.COLUMNS "
+                + "WHERE TABLE_SCHEMA = DATABASE() AND LOWER(TABLE_NAME) = 'fraud_alerts' AND LOWER(COLUMN_NAME) = 'reason'";
+        try (PreparedStatement ps = conn.prepareStatement(sql); ResultSet rs = ps.executeQuery()) {
+            if (rs.next()) {
+                String dataType = rs.getString("DATA_TYPE");
+                long maxLen = rs.getLong("CHARACTER_MAXIMUM_LENGTH");
+                boolean alreadyWide = "text".equalsIgnoreCase(dataType)
+                        || "mediumtext".equalsIgnoreCase(dataType)
+                        || "longtext".equalsIgnoreCase(dataType)
+                        || maxLen >= 1000;
+                if (!alreadyWide) {
+                    try (Statement stmt = conn.createStatement()) {
+                        stmt.execute("ALTER TABLE fraud_alerts MODIFY COLUMN reason TEXT NOT NULL");
+                    }
+                }
+            }
         }
     }
 
