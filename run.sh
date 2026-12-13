@@ -10,6 +10,23 @@ if ! javac -version &>/dev/null; then
     fi
 fi
 
+if [ "$1" = "--test" ]; then
+    shift
+    exec "$DIR/test.sh" "$@"
+fi
+
+SEP=":"
+case "$(uname -s)" in
+    MINGW*|MSYS*|CYGWIN*) SEP=";" ;;
+esac
+
 mkdir -p out
-javac -d out $(find com -name "*.java")
-java -cp out com.Main "$@"
+CLASSPATH="out"
+if [ -d "lib" ] && compgen -G "lib/*.jar" > /dev/null; then
+    for jar in lib/*.jar; do
+        CLASSPATH="$CLASSPATH$SEP$jar"
+    done
+fi
+
+javac -encoding UTF-8 -d out $(find com -name "*.java")
+java -cp "$CLASSPATH" com.Main "$@"

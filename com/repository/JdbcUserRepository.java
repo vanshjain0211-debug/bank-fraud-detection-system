@@ -27,22 +27,31 @@ public class JdbcUserRepository implements UserRepository {
         String uname = rs.getString("username");
         String pass = rs.getString("password");
         String name = rs.getString("name");
-        return "Admin".equalsIgnoreCase(role)
-                ? new Admin(name, uname, pass)
-                : new Customer(rs.getString("customer_id"), name, uname, pass);
+        if ("Admin".equalsIgnoreCase(role)) {
+            return new Admin(name, uname, pass);
+        }
+        return new Customer(
+                rs.getString("customer_id"),
+                name,
+                uname,
+                pass,
+                rs.getDouble("declared_monthly_income"),
+                rs.getDouble("expected_monthly_turnover"));
     }
 
     @Override
     public synchronized void save(User user) throws BankException {
         String customerId = (user instanceof Customer cust) ? cust.getCustomerId() : "";
+        double income = (user instanceof Customer cust) ? cust.getDeclaredMonthlyIncome() : 0.0;
+        double turnover = (user instanceof Customer cust) ? cust.getExpectedMonthlyTurnover() : 0.0;
         if (findByUsername(user.getUsername()) == null) {
             DatabaseConnection.execute(
-                    "INSERT INTO users (username, password, name, role, customer_id) VALUES (?, ?, ?, ?, ?)",
-                    user.getUsername(), user.getStoredPassword(), user.getName(), user.getRole(), customerId);
+                    "INSERT INTO users (username, password, name, role, customer_id, declared_monthly_income, expected_monthly_turnover) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    user.getUsername(), user.getStoredPassword(), user.getName(), user.getRole(), customerId, income, turnover);
         } else {
             DatabaseConnection.execute(
-                    "UPDATE users SET password = ?, name = ?, role = ?, customer_id = ? WHERE LOWER(username) = LOWER(?)",
-                    user.getStoredPassword(), user.getName(), user.getRole(), customerId, user.getUsername());
+                    "UPDATE users SET password = ?, name = ?, role = ?, customer_id = ?, declared_monthly_income = ?, expected_monthly_turnover = ? WHERE LOWER(username) = LOWER(?)",
+                    user.getStoredPassword(), user.getName(), user.getRole(), customerId, income, turnover, user.getUsername());
         }
     }
 
